@@ -1,0 +1,50 @@
+{
+  "name": "9.0.2-source-with-uninstalled-performance-candidate",
+  "archive": "9.0.2-source-with-uninstalled-performance-candidate.zip",
+  "sha256": "f156f0a72bb71ac9853d5a655a1f7f7c230c8bf468df009482629fbbc5715210",
+  "files": 13322,
+  "bytes": 156968297,
+  "parts": [
+    {
+      "file": "9.0.2-source-with-uninstalled-performance-candidate.zip.part01",
+      "sha256": "e8d797a58495ecad17047ca3a72d0e7d307093f109d6cb7195b12a9fc342413a",
+      "bytes": 20000000
+    },
+    {
+      "file": "9.0.2-source-with-uninstalled-performance-candidate.zip.part02",
+      "sha256": "40a726f5dd950f6a5dd2b9868b2c25cab38a4b86e812e162b5ff8917a42905c6",
+      "bytes": 20000000
+    },
+    {
+      "file": "9.0.2-source-with-uninstalled-performance-candidate.zip.part03",
+      "sha256": "4f9c760f7a65ae4d69ca933d5d50d7073b0314946b8edebf185798315d10c410",
+      "bytes": 20000000
+    },
+    {
+      "file": "9.0.2-source-with-uninstalled-performance-candidate.zip.part04",
+      "sha256": "39be789d00e38658e2ec6d0dd0d80cdc7bda2ffd2ee44f8bf58baf775f34259d",
+      "bytes": 20000000
+    },
+    {
+      "file": "9.0.2-source-with-uninstalled-performance-candidate.zip.part05",
+      "sha256": "e5c26fe3bbf90666f0b32673f6c8ee716c8b6399aacd2d58db9482b47942c261",
+      "bytes": 20000000
+    },
+    {
+      "file": "9.0.2-source-with-uninstalled-performance-candidate.zip.part06",
+      "sha256": "e0b9d8b2353779d68c60584e0bf3afd12f73cd420e8faeacd266a1aa5f4882ec",
+      "bytes": 20000000
+    },
+    {
+      "file": "9.0.2-source-with-uninstalled-performance-candidate.zip.part07",
+      "sha256": "b750cb7ea612dce626334f2ec02eeca3226efa275ddb8e31004072bdd8c3e8f1",
+      "bytes": 20000000
+    },
+    {
+      "file": "9.0.2-source-with-uninstalled-performance-candidate.zip.part08",
+      "sha256": "b8ac740df52df19387d6f10d12753340250cf61a1fe0248ac63917e99d23084c",
+      "bytes": 16968297
+    }
+  ],
+  "restore": "Concatenate the numbered parts in order and verify the archive SHA256 before extraction."
+}
