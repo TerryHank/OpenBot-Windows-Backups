@@ -1,0 +1,8 @@
+{
+  "name": "9.0.1-candidate-provider-keys",
+  "archive": "9.0.1-candidate-provider-keys.zip",
+  "sha256": "631a72d737af97dbd51cb60f333d35cb0873e1425aa8831c9ccf0d414bb3eb21",
+  "candidate": true,
+  "files": 501,
+  "bytes": 29479391
+}
