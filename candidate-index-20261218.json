@@ -30,5 +30,13 @@
     "candidate": false,
     "files": 576,
     "bytes": 23985775
+  },
+  {
+    "name": "9.0.2-inline-keys-r2",
+    "archive": "9.0.2-inline-keys-r2.zip",
+    "sha256": "ad00e8bf2632a0876841795af6977a23a2760ffaeb80fe141941eb915803ad69",
+    "candidate": false,
+    "files": 633,
+    "bytes": 25914471
   }
 ]
