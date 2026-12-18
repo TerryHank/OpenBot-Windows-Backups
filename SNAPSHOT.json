@@ -1,0 +1,8 @@
+{
+  "name": "9.0.1-candidate-providers100",
+  "archive": "9.0.1-candidate-providers100.zip",
+  "sha256": "21811f838674e4bec82ec8ecdbe4fea4d390d2ed839d123d1925ed2cf45a0ede",
+  "candidate": true,
+  "files": 656,
+  "bytes": 37369006
+}
