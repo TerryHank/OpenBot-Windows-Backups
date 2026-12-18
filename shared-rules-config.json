@@ -1,0 +1,11 @@
+{
+  "name": "9.0.2-shared-rules-config",
+  "kind": "configuration-only",
+  "appVersion": "9.0.2",
+  "bytes": 14513,
+  "sha256": "8c3739b7c7a1124b24e7aa5bd234655995cedade6103e0b0ada80af5d3836ed1",
+  "files": 12,
+  "sharedAgentFileIncluded": false,
+  "credentialsIncluded": false,
+  "profileDatabaseIncluded": false
+}
