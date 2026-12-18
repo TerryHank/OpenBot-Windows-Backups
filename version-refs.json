@@ -106,5 +106,11 @@
     "branch": "codex/history/9.0.2-inline-keys-r2",
     "tag": "windows-9.0.2-inline-keys-r2",
     "commit": "a4ce8881ebbce6b0f1a84ff7e16a1e7069f46da3"
+  },
+  {
+    "name": "9.0.1-candidate-credential-recovery",
+    "branch": "codex/history/9.0.1-candidate-credential-recovery",
+    "tag": "windows-9.0.1-candidate-credential-recovery",
+    "commit": "54bd7788144d1f3469f2492d2ae2e7ba804aa146"
   }
 ]
