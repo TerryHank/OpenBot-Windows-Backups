@@ -1,0 +1,8 @@
+{
+  "name": "9.0.1-candidate-credential-recovery",
+  "archive": "9.0.1-candidate-credential-recovery.zip",
+  "sha256": "d0d8bba26467da273f36509e52d3583cd7e2b6ee52b8cf36dcca7c31d14f358f",
+  "candidate": true,
+  "files": 19,
+  "bytes": 12033637
+}
