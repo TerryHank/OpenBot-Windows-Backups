@@ -1,0 +1,36 @@
+{
+  "base": "5a03cdbc241b8edcf4df6d3316796f5656bc5923",
+  "version": "9.0.1",
+  "archives": {
+    "2026-12-17-pre-local-mcp.zip": {
+      "bytes": 9874178,
+      "sha256": "6438bdf2b7157d2326847636b9b816fb9d23fd0ef56b39115a6c15c950e8fe86",
+      "entries": 16
+    },
+    "2026-12-17-pre-delete-retry.zip": {
+      "bytes": 9888099,
+      "sha256": "c353d47eb8c78e99077fa8e886958acfbe9cdee89ede4d5b6150fb43f553c82b",
+      "entries": 16
+    },
+    "2026-12-18-pre-rust.zip": {
+      "bytes": 9888250,
+      "sha256": "cccf25c4c40df173a31c860eaf4c24932ab0751c5b0601bb3e70f9eec7352ef0",
+      "entries": 16
+    },
+    "2026-12-18-skill-rust.zip": {
+      "bytes": 10297532,
+      "sha256": "069ac20b87c82ba123b508ddf5c22c0f48bde937352618778ec909ac557a9ac3",
+      "entries": 24
+    },
+    "2026-12-18-skill-rust-source-overlay.zip": {
+      "bytes": 464979,
+      "sha256": "836de2be9037ae780092748a06453e72a795cc0c43e9dd0fb55461fd33d064e0",
+      "entries": 56
+    },
+    "2026-12-18-pre-rust-source-restore.zip": {
+      "bytes": 83604,
+      "sha256": "995b40b4b7bb3d7d14e9a4fecc1dca6f43e27c85f4e2ed0c97cad1137c5949d2",
+      "entries": 9
+    }
+  }
+}
