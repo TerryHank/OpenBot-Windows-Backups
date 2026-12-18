@@ -31,6 +31,16 @@
       "bytes": 83604,
       "sha256": "995b40b4b7bb3d7d14e9a4fecc1dca6f43e27c85f4e2ed0c97cad1137c5949d2",
       "entries": 9
+    },
+    "2026-12-18-responsiveness.zip": {
+      "sha256": "21f2ac8c5e5cdc7ee04e362e105a29ddb681c35449813ef1e3b5da1416d1c0e6",
+      "bytes": 10298414,
+      "entries": 24
+    },
+    "2026-12-18-responsiveness-source-delta.zip": {
+      "sha256": "cf25ab5350e7f78e8444d150b65f764f5484893aec1dd6f3d1edfdac99ccf0ac",
+      "bytes": 72000,
+      "entries": 6
     }
   }
 }
