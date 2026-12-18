@@ -1,0 +1,34 @@
+[
+  {
+    "name": "9.0.1-candidate-providers100",
+    "archive": "9.0.1-candidate-providers100.zip",
+    "sha256": "21811f838674e4bec82ec8ecdbe4fea4d390d2ed839d123d1925ed2cf45a0ede",
+    "candidate": true,
+    "files": 656,
+    "bytes": 37369006
+  },
+  {
+    "name": "9.0.1-candidate-performance",
+    "archive": "9.0.1-candidate-performance.zip",
+    "sha256": "9c5904efe183bb57d4292d243510605a1af1de39d02117ea094b623084b744e3",
+    "candidate": true,
+    "files": 501,
+    "bytes": 29477577
+  },
+  {
+    "name": "9.0.1-candidate-provider-keys",
+    "archive": "9.0.1-candidate-provider-keys.zip",
+    "sha256": "631a72d737af97dbd51cb60f333d35cb0873e1425aa8831c9ccf0d414bb3eb21",
+    "candidate": true,
+    "files": 501,
+    "bytes": 29479391
+  },
+  {
+    "name": "9.0.2-keys-only",
+    "archive": "9.0.2-keys-only.zip",
+    "sha256": "09a3da169b53da18fb1375530bc6c794c2881a871bb4c500fc1fad226acb47bc",
+    "candidate": false,
+    "files": 576,
+    "bytes": 23985775
+  }
+]
