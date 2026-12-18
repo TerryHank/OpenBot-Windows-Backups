@@ -1,0 +1,104 @@
+[
+  {
+    "name": "2026-12-17-pre-local-mcp",
+    "branch": "codex/history/2026-12-17-pre-local-mcp",
+    "tag": "windows-2026-12-17-pre-local-mcp",
+    "commit": "63ff89b28514b05e532999caad59b27a3bc7f833"
+  },
+  {
+    "name": "2026-12-17-pre-delete-retry",
+    "branch": "codex/history/2026-12-17-pre-delete-retry",
+    "tag": "windows-2026-12-17-pre-delete-retry",
+    "commit": "e14c2e27fffa24e7e4bf9016ec44979d64d0f022"
+  },
+  {
+    "name": "2026-12-18-pre-rust",
+    "branch": "codex/history/2026-12-18-pre-rust",
+    "tag": "windows-2026-12-18-pre-rust",
+    "commit": "94ca760f05fa4dab145ae58a8b22b5fc37a99ed9"
+  },
+  {
+    "name": "2026-12-18-skill-rust",
+    "branch": "codex/history/2026-12-18-skill-rust",
+    "tag": "windows-2026-12-18-skill-rust",
+    "commit": "1279355be30b0abbc76ea981e1e2e4743b4f4359"
+  },
+  {
+    "name": "2026-12-18-skill-rust-source-overlay",
+    "branch": "codex/history/2026-12-18-skill-rust-source-overlay",
+    "tag": "windows-2026-12-18-skill-rust-source-overlay",
+    "commit": "7bd233fed5c4aabf08e9592750435077cc44b191"
+  },
+  {
+    "name": "2026-12-18-pre-rust-source-restore",
+    "branch": "codex/history/2026-12-18-pre-rust-source-restore",
+    "tag": "windows-2026-12-18-pre-rust-source-restore",
+    "commit": "f7806a487e521f11c91d1d7af7d5139edd055a7a"
+  },
+  {
+    "name": "2026-12-18-responsiveness",
+    "branch": "codex/history/2026-12-18-responsiveness",
+    "tag": "windows-2026-12-18-responsiveness",
+    "commit": "05587bad6f5da824e3908ffa06b0fa7003c551c5"
+  },
+  {
+    "name": "2026-12-18-responsiveness-source-delta",
+    "branch": "codex/history/2026-12-18-responsiveness-source-delta",
+    "tag": "windows-2026-12-18-responsiveness-source-delta",
+    "commit": "86baf3332af6096fae76c5534e08cebe0ccc6341"
+  },
+  {
+    "name": "9.0.1-installed-pre-9.0.2",
+    "branch": "codex/history/9.0.1-installed-pre-9.0.2",
+    "tag": "windows-9.0.1-installed-pre-9.0.2",
+    "commit": "399d4530207e1b2d37749c3070a5bab452b5445b"
+  },
+  {
+    "name": "9.0.1-pre-network-20261218-1258",
+    "branch": "codex/history/9.0.1-pre-network-20261218-1258",
+    "tag": "windows-9.0.1-pre-network-20261218-1258",
+    "commit": "3eceea09e0e893c1c7a9a9ca216237aba1c23fd9"
+  },
+  {
+    "name": "9.0.1-pre-custom-provider-recovery-20261218-162134",
+    "branch": "codex/history/9.0.1-pre-custom-provider-recovery-20261218-162134",
+    "tag": "windows-9.0.1-pre-custom-provider-recovery-20261218-162134",
+    "commit": "a283c1a6a84cdc5be2f06d6b206b228b36883dc9"
+  },
+  {
+    "name": "9.0.2-source-with-uninstalled-performance-candidate",
+    "branch": "codex/history/9.0.2-source-with-uninstalled-performance-candidate",
+    "tag": "windows-9.0.2-source-with-uninstalled-performance-candidate",
+    "commit": "b3c1598fc0216adc65c645ac08d704888b20f579"
+  },
+  {
+    "name": "9.0.2-local-validation-history",
+    "branch": "codex/history/9.0.2-local-validation-history",
+    "tag": "windows-9.0.2-local-validation-history",
+    "commit": "59438f64efb66606e6b6d6f628b7dcfb721ea07b"
+  },
+  {
+    "name": "9.0.1-candidate-providers100",
+    "branch": "codex/history/9.0.1-candidate-providers100",
+    "tag": "windows-9.0.1-candidate-providers100",
+    "commit": "c8480ee69db09a0f159a39c7be2e6ffc775aef46"
+  },
+  {
+    "name": "9.0.1-candidate-performance",
+    "branch": "codex/history/9.0.1-candidate-performance",
+    "tag": "windows-9.0.1-candidate-performance",
+    "commit": "5de968fd957066f74778d1aa53f7f714915f54e8"
+  },
+  {
+    "name": "9.0.1-candidate-provider-keys",
+    "branch": "codex/history/9.0.1-candidate-provider-keys",
+    "tag": "windows-9.0.1-candidate-provider-keys",
+    "commit": "3b2eb48904c314e8134ad1714c06b8af0c07bd99"
+  },
+  {
+    "name": "9.0.2-keys-only",
+    "branch": "codex/history/9.0.2-keys-only",
+    "tag": "windows-9.0.2-keys-only",
+    "commit": "8daa4679fc50644043bf15a23104e759de7f07e1"
+  }
+]
