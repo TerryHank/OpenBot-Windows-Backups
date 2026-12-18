@@ -1,0 +1,8 @@
+{
+  "name": "9.0.1-candidate-performance",
+  "archive": "9.0.1-candidate-performance.zip",
+  "sha256": "9c5904efe183bb57d4292d243510605a1af1de39d02117ea094b623084b744e3",
+  "candidate": true,
+  "files": 501,
+  "bytes": 29477577
+}
