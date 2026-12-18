@@ -100,5 +100,11 @@
     "branch": "codex/history/9.0.2-keys-only",
     "tag": "windows-9.0.2-keys-only",
     "commit": "8daa4679fc50644043bf15a23104e759de7f07e1"
+  },
+  {
+    "name": "9.0.2-inline-keys-r2",
+    "branch": "codex/history/9.0.2-inline-keys-r2",
+    "tag": "windows-9.0.2-inline-keys-r2",
+    "commit": "a4ce8881ebbce6b0f1a84ff7e16a1e7069f46da3"
   }
 ]
