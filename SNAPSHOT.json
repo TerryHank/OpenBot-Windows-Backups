@@ -1,0 +1,17 @@
+{
+  "snapshot": "9.0.3-windows",
+  "sha256": "965cbe8eee904f4a9aa375c602dd69ee8597282fd111f196d388c4cb13d53918",
+  "bytes": 27248259,
+  "files": 623,
+  "scope": "Windows program output, package and launcher only. The unchanged runtime, dependencies, accounts and private data are excluded.",
+  "parts": [
+    {
+      "file": "9.0.3-windows.zip.001",
+      "sha256": "d1d4140683719e523e5eba48b2582c97efce79196435233e2979b2c6d728e4ca"
+    },
+    {
+      "file": "9.0.3-windows.zip.002",
+      "sha256": "94146939ba978247806d7cbe09f1e2c47f5a4b63e2be92a0e62fbd406a513446"
+    }
+  ]
+}
