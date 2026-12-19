@@ -1,0 +1,17 @@
+{
+  "snapshot": "9.0.2-dsh-before-9.0.3",
+  "sha256": "20e08fd1e13b0e25b05a048b31d9d37938a4b909d2506f19b04f31944cb27f25",
+  "bytes": 45740286,
+  "files": 952,
+  "scope": "Windows program output, package and launcher only. The unchanged runtime, dependencies, accounts and private data are excluded.",
+  "parts": [
+    {
+      "file": "9.0.2-dsh-before-9.0.3.zip.001",
+      "sha256": "2a82df856950094bfa1fdc096490e55affa1fb054c15765a6f0b25981d71f888"
+    },
+    {
+      "file": "9.0.2-dsh-before-9.0.3.zip.002",
+      "sha256": "0880fba98a13ca379d5a7641b456635fcd05e136e93da4589772ceab02ae99bd"
+    }
+  ]
+}
