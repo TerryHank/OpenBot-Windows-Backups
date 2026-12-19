@@ -1,0 +1,1 @@
+The channel blueprint can add existing agents or create an agent with the same setup form as the sidebar. A new agent also appears in the agent list. The node shows the current plan step, action, public reply or task. Hover over the node to read the longer text.

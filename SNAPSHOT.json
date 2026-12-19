@@ -1,0 +1,17 @@
+{
+  "snapshot": "9.0.3-blueprint-members",
+  "sha256": "29c5f6bba91d9519fb4ca2cdc19e5cebbe58a6e3ae00662ec0f18c9860edca0d",
+  "bytes": 27251534,
+  "files": 623,
+  "scope": "Windows program output, package and launcher only. The unchanged runtime, dependencies, accounts and private data are excluded.",
+  "parts": [
+    {
+      "file": "9.0.3-blueprint-members.zip.001",
+      "sha256": "2ec8cc3469859cc4c1c03d0e6b8ca8371136360a084836a00c291969fdc173dd"
+    },
+    {
+      "file": "9.0.3-blueprint-members.zip.002",
+      "sha256": "ac3e0e28217c2e361a6d3db72290a94926cee916b311648b01c7fd36f536b70b"
+    }
+  ]
+}
