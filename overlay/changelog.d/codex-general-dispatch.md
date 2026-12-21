@@ -1,0 +1,1 @@
+Local CLI requests can use the existing General chat when no recipient is specified. The local Codex workspace connection can send messages to that chat when the owner enables Local scripts. Existing agent and channel routes are unchanged.

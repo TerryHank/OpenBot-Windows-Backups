@@ -1,0 +1,1 @@
+OpenBot-managed Pi and OpenCode now load the shared instruction file at `D:\ProgramData\OpenBot\AGENTS.md`, including when an agent works in another project directory. Project rules remain active. The independent Pi installation keeps its existing settings.

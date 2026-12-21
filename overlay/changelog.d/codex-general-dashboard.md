@@ -1,0 +1,1 @@
+The local Codex MCP grant can explicitly include General chat. Dashboard cards support up to 16 readings with animated dials, liquid levels and fans. Update both the server and client for live instruments. Older clients receive readings in a compatible format.

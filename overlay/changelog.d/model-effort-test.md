@@ -1,0 +1,1 @@
+Find models fills in the context window, maximum output, reasoning levels and supported input types for all matching models. It keeps edits you made while the dialog was open. Models with no known levels show the default choice without a notice. This action sends no chat completions. Review the draft and confirm to save.

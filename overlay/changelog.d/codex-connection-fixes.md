@@ -1,0 +1,1 @@
+OpenBot starts large sets of Windows Pi tool servers in batches. Text-only custom models get local file references instead of image uploads. Pi reconnects after an early socket reset and avoids repeating a partial reply.

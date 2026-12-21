@@ -1,0 +1,1 @@
+Open a temporary side chat in the right panel with Ctrl+Alt+S on Windows or Command+Option+S on macOS. Use /side with a question or select text to ask about it. Side chats use the current conversation for context. Closing a side chat clears only that conversation's side chat. The quote button adds the last answer to the main draft.

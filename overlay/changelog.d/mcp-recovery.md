@@ -1,0 +1,1 @@
+On the Windows launcher, remote MCP connections use the Windows HTTP proxy independently of the app's proxy switch. OpenBot connects directly to local addresses. The server test and provider startup use the same MCP network settings. A transient startup failure triggers a background connection check. OpenBot never retries a tool call as part of that check.

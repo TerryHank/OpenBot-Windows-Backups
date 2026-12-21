@@ -1,0 +1,1 @@
+The Windows Pi client reuses the saved tool catalog for unchanged local MCP servers in the same workspace. It starts a separate server for a tool call. Reconnecting or changing a server refreshes its catalog. Model lists skip disabled providers before copying data.

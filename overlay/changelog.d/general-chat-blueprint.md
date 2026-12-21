@@ -1,0 +1,1 @@
+General chat can split work into temporary tasks and collect their reports. Open Collaboration blueprint in the existing right panel to see the calls, current steps and results. Select a task or a subagent to open its details.

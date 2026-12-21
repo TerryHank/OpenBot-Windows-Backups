@@ -1,0 +1,1 @@
+Find models now fills in reasoning levels for known dl.new DeepSeek V4.1 Flash and GLM 5.3 Flash models when the catalog omits them. OpenBot also reads the vision flag and more formats for reasoning levels. Manual selections take priority.

@@ -1,0 +1,119 @@
+.org-client {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 52px minmax(0, 1fr);
+  font-size: var(--openbot-text-sm);
+}
+.org-client > header,
+.org-room footer > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--openbot-border-strong);
+}
+.org-client > header svg,
+.org-room footer [aria-pressed="true"] {
+  color: var(--openbot-accent-text);
+}
+.org-client > header select {
+  width: 220px;
+}
+.org-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  min-height: 0;
+}
+.org-room > section {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.org-room > aside {
+  border-left: 1px solid var(--openbot-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  overflow: auto;
+  background: var(--openbot-bg-sheet);
+}
+.org-room > aside > div {
+  color: var(--openbot-text-secondary);
+}
+.org-room footer {
+  padding: 18px;
+  border-top: 1px solid var(--openbot-border-strong);
+}
+.org-room footer > span {
+  margin-inline: 8px;
+  color: var(--openbot-text-muted);
+}
+.org-room footer > div {
+  padding: 12px 0 0;
+  border: 0;
+}
+.org-room footer textarea {
+  width: 100%;
+  resize: vertical;
+}
+.org-feed {
+  overflow-y: auto;
+  padding: 24px;
+  user-select: text;
+}
+.org-feed > article {
+  padding: 14px 0;
+  max-width: 860px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.org-feed p {
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+.org-feed > h2 {
+  margin-top: 30vh;
+  text-align: center;
+}
+.org-room[data-open="true"] {
+  grid-template-columns: minmax(0, 1fr) clamp(365px, 34vw, 640px);
+}
+.org-room[data-open="true"] > aside {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  min-height: 0;
+  align-items: stretch;
+  flex-direction: column;
+}
+.org-room[data-open="true"] > aside > .org-close {
+  flex: none;
+  align-self: flex-start;
+}
+@media (max-width: 780px) {
+  .org-room {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .org-room > aside {
+    flex-direction: row;
+    align-items: center;
+    flex: none;
+    padding: 8px;
+  }
+  .org-room > section {
+    flex: 1;
+  }
+  .org-room > aside > div {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  .org-room[data-open="true"] > aside {
+    height: 55%;
+  }
+  .org-room[data-open="true"] > aside .org-panel {
+    display: none;
+  }
+}

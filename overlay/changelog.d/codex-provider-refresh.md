@@ -1,0 +1,1 @@
+Find models now refreshes the reasoning choices of saved models in the open form. A manual choice in that form takes priority. An unknown level uses the provider default. The update recognizes Oathbreaker model names and fills model details for SCNet and Qiniu.

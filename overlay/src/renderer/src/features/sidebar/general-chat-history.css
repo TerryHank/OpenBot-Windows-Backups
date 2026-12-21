@@ -1,0 +1,163 @@
+.general-chat-history {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  color: var(--openbot-text-primary);
+  -webkit-app-region: no-drag;
+}
+
+.general-history-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 9px 6px;
+}
+
+.general-history-tools .ui-icon-button {
+  border-radius: 50%;
+  background: var(--openbot-bg-control);
+  color: var(--openbot-text-primary);
+}
+
+.general-history-search {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.general-history-search > svg {
+  position: absolute;
+  pointer-events: none;
+  top: 50%;
+  left: 11px;
+  translate: 0 -50%;
+  width: 15px;
+  height: 15px;
+  color: var(--openbot-text-muted);
+}
+
+.general-history-search input {
+  width: 100%;
+  background: var(--openbot-bg-control);
+  border-radius: 18px;
+  padding-left: 32px;
+  font-size: 13px;
+}
+
+.general-history-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0 6px 18px;
+}
+
+.general-history-list h2,
+.general-history-list h3,
+.general-history-list p {
+  margin: 0;
+  padding: 10px 10px 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.general-history-list h3,
+.general-history-list p {
+  margin-top: 8px;
+  color: var(--openbot-text-muted);
+  font-size: 12px;
+}
+
+.general-history-list > button,
+.general-session-open {
+  color: var(--openbot-text-primary);
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  height: auto;
+  min-height: 37px;
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin: 1px 0;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.general-history-list > button[aria-current="true"],
+.general-session-row[data-active="true"] {
+  background: var(--openbot-bg-control-active);
+  font-weight: 600;
+}
+
+.general-history-list button > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--openbot-text-secondary);
+}
+
+.general-history-list button span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.general-history-list time {
+  color: var(--openbot-text-muted);
+  font-weight: 400;
+  flex: none;
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.general-session-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 9px;
+  padding-right: 4px;
+  margin: 2px 0;
+}
+
+.general-session-row:hover {
+  background: var(--openbot-bg-control-hover);
+}
+
+.general-session-row .general-session-open {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  padding-right: 5px;
+}
+
+.general-session-row input {
+  flex: 1;
+  min-width: 0;
+  margin-left: 4px;
+}
+
+.general-session-menu {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--openbot-text-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.general-session-menu:hover,
+.general-session-menu[aria-expanded="true"] {
+  color: var(--openbot-text-primary);
+  background: var(--openbot-bg-control-active);
+}

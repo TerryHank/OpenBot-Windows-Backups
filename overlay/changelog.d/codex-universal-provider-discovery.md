@@ -1,0 +1,1 @@
+Find models can now fill missing reasoning levels, image support and token limits on custom endpoints from a local model catalog. The endpoint's explicit settings and the values you chose take priority. The catalog uses the model ID or a declared alias. It does not send your settings to another service.

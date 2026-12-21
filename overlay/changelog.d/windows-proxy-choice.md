@@ -1,0 +1,1 @@
+On Windows installations that use the OpenBot launcher, OpenBot now connects directly by default. Turn on Use system proxy under Settings > App behavior > Network to follow Windows proxy settings. Restart OpenBot to apply a change. Browser traffic follows Windows. Model tools use the configured HTTP or HTTPS proxy when a static address is available.

@@ -1,0 +1,1 @@
+In General chat, select Agensh collaboration to use a channel blueprint or choose agents for a new parallel task. The selected agents share the task in the channel. General chat receives a combined report. A joined host needs the General chat blueprint capability to show the selector.

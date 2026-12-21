@@ -1,0 +1,1 @@
+Custom endpoints now recognize more model catalog formats for reasoning levels, input types and token limits. When you switch models, the picker uses the highest available configured reasoning level. You can still choose a lower level or clear the selection.
