@@ -1,0 +1,33 @@
+import { Button } from "heroui-native";
+import { useThemeColor } from "heroui-native/hooks";
+import { haptics } from "@/shared/lib/haptics";
+import { MIRROR_IN_RTL } from "@/shared/lib/text-direction";
+import { ChevronLeft, X } from "@/shared/ui/icons";
+
+export interface StageBackButtonProps {
+  icon: "back" | "close";
+  label: string;
+  color: string;
+  disabled?: boolean;
+  onPress: () => void;
+}
+
+export function StageBackButton({ icon, label, disabled = false, onPress }: StageBackButtonProps) {
+  const foreground = String(useThemeColor("foreground"));
+  const Icon = icon === "close" ? X : ChevronLeft;
+  return (
+    <Button
+      isIconOnly
+      variant="secondary"
+      className="size-11 rounded-full"
+      isDisabled={disabled}
+      accessibilityLabel={label}
+      onPress={() => {
+        void haptics.impact("soft");
+        onPress();
+      }}
+    >
+      <Icon size={20} color={foreground} style={icon === "close" ? undefined : MIRROR_IN_RTL} />
+    </Button>
+  );
+}

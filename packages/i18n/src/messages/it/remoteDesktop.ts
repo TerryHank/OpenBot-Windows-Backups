@@ -1,0 +1,88 @@
+import type { PartialTranslation } from "../../message";
+import type { messages as source } from "../en/remoteDesktop";
+
+export const messages = {
+  "remoteDesktop.controlFailed": "Il controllo remoto non è riuscito. Riconnettiti e riprova.",
+  "remoteDesktop.startFailed": "Non è stato possibile avviare il controllo remoto.",
+  "remoteDesktop.disconnectFailed": "Non è stato possibile disconnettere il controllo remoto.",
+  "remoteDesktop.switchDisplayFailed": "Non è stato possibile cambiare il monitor condiviso.",
+  "remoteDesktop.workspaceLabel": "Controllo da remoto",
+  "remoteDesktop.displayLabel": "Schermo da remoto",
+  "remoteDesktop.selectDisplay": "Seleziona lo schermo",
+  "remoteDesktop.backToOpenBot": "Indietro a OpenBot",
+  "remoteDesktop.disconnect": "Scollega",
+  "remoteDesktop.viewerTitle": "Desktop remoto con Sunshine",
+  "remoteDesktop.viewerLoadFailed": "Non è stato possibile caricare il visualizzatore Moonlight.",
+  "remoteDesktop.streamNotReady":
+    "Il server non ha avviato lo streaming. Forse Sunshine si è fermato sul server. Riprova.",
+  "remoteDesktop.hostOfflineTitle": "Il server è offline",
+  "remoteDesktop.hostOfflineMessage": "Riconnettiti al server prima di aprire il suo desktop.",
+  "remoteDesktop.openFailed": "Non è stato possibile aprire il desktop",
+  "remoteDesktop.notSharingTitle": "{name} non sta condividendo il suo schermo",
+  "remoteDesktop.notSharingDescription":
+    "Il server impedisce a OpenBot di registrare il suo schermo. Su quel server, apri Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo, attiva OpenBot, poi riprova qui.",
+  "remoteDesktop.setup.check.screenRecording": "Registrazione dello schermo",
+  "remoteDesktop.setup.check.accessibility": "Accessibilità",
+  "remoteDesktop.setup.check.service": "Servizio di Sunshine",
+  "remoteDesktop.setup.check.displays": "Schermi disponibili",
+  "remoteDesktop.setup.check.guiSession": "Sessione utente macOS",
+  "remoteDesktop.setup.state.notChecked": "Non verificato",
+  "remoteDesktop.setup.state.checking": "Controllo in corso…",
+  "remoteDesktop.setup.state.allowed": "Autorizzato",
+  "remoteDesktop.setup.state.blocked": "Negato",
+  "remoteDesktop.setup.state.unavailable": "Non utilizzabile",
+  "remoteDesktop.setup.state.failed": "Verifica non riuscita",
+  "remoteDesktop.setup.state.available": "Disponibile",
+  "remoteDesktop.setup.checkFailed": "Non è stato possibile verificare la configurazione del desktop remoto.",
+  "remoteDesktop.setup.openFailed": "Non è stato possibile aprire la configurazione di macOS.",
+  "remoteDesktop.setup.cleanupUnconfirmed":
+    "La connessione di prova è terminata prima che la pulizia fosse confermata.",
+  "remoteDesktop.setup.endSessionFirst":
+    "Termina la sessione di desktop remoto di questo computer prima di avviare una prova.",
+  "remoteDesktop.setup.startFailed": "Impossibile avviare la prova del desktop remoto.",
+  "remoteDesktop.setup.connectionLost": "La connessione di prova è andata persa.",
+  "remoteDesktop.setup.hostUpdateRequired":
+    "Aggiorna OpenBot sul server per controllare i permessi e provare il desktop remoto.",
+  "remoteDesktop.setup.permissions": "Permessi",
+  "remoteDesktop.setup.checked": "Verificato",
+  "remoteDesktop.setup.checkAgain": "Verifica di nuovo",
+  "remoteDesktop.setup.grantAccess": "Concedi l’accesso a {name}",
+  "remoteDesktop.setup.grant": "Autorizza",
+  "remoteDesktop.setup.grantHelp":
+    "Tieni l’account Sunshine connesso sul Mac. In quell’account, concedi l’accesso in Impostazioni di Sistema → Privacy e sicurezza. «Concedi» apre una finestra di supporto. Trascina Sunshine.app nell’elenco dei permessi.",
+  "remoteDesktop.setup.restartRequired":
+    "Sunshine deve essere riavviato. Termina le sessioni del desktop remoto attive, poi verifica di nuovo. Le sessioni attive non verranno riavviate.",
+  "remoteDesktop.setup.showInFinder": "Rivela Sunshine nel Finder",
+  "remoteDesktop.setup.liveTest": "Prova della connessione dal vivo",
+  "remoteDesktop.setup.liveTestLocal": "Verifica immagine, mouse e tastiera su questo Mac.",
+  "remoteDesktop.setup.liveTestRemote":
+    "La prova apre un pannello temporaneo sul server. Le altre sessioni remote devono prima terminare. L’input resta dentro il pannello.",
+  "remoteDesktop.setup.testSummary": "Video: {video} · Immagine: {picture} · Mouse: {mouse} · Tastiera: {keyboard}",
+  "remoteDesktop.setup.received": "arrivato",
+  "remoteDesktop.setup.notReceived": "non arrivato",
+  "remoteDesktop.setup.confirmed": "confermata",
+  "remoteDesktop.setup.notConfirmed": "non confermata",
+  "remoteDesktop.setup.notTested": "non provato",
+  "remoteDesktop.setup.waiting": "in attesa",
+  "remoteDesktop.setup.testLocal": "Verifica su questo Mac",
+  "remoteDesktop.setup.testRemote": "Verifica il desktop remoto",
+  "remoteDesktop.setup.videoFailed": "La connessione video di verifica non è riuscita.",
+  "remoteDesktop.setup.inputInstructions":
+    "Clicca il bersaglio nel pannello di prova, poi digita {code}. Mouse: {mouse}. Tastiera: {keyboard}.",
+  "remoteDesktop.setup.videoOnly":
+    "Solo prova video. La prova di mouse e tastiera richiede il runtime Sunshine aggiornato.",
+  "remoteDesktop.setup.pictureConfirmed": "L’immagine è confermata",
+  "remoteDesktop.setup.seeDesktop": "Riesco a vedere il desktop",
+  "remoteDesktop.setup.seeTestPanel": "Riesco a vedere il pannello di verifica",
+  "remoteDesktop.setup.finishTest": "Termina la prova",
+  "remoteDesktop.host.questionTitle": "{name} vuole controllare questo computer",
+  "remoteDesktop.host.questionDetail":
+    "{name} vedrà il tuo schermo e potrà usare mouse e tastiera. Se non rispondi entro 30 secondi, OpenBot rifiuta la richiesta.",
+  "remoteDesktop.host.allow": "Consenti",
+  "remoteDesktop.host.deny": "Rifiuta",
+  "remoteDesktop.host.startedTitle": "Controllo remoto avviato",
+  "remoteDesktop.host.startedBody": "{name} ora controlla questo computer.",
+  "remoteDesktop.host.trayTooltip": "OpenBot: controllo remoto attivo",
+  "remoteDesktop.host.trayControlledBy": "{name} controlla questo computer",
+  "remoteDesktop.host.stopAll": "Interrompi tutto il controllo remoto",
+} as const satisfies PartialTranslation<typeof source>;

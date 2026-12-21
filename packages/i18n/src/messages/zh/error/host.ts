@@ -1,0 +1,36 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/host";
+
+export const messages = {
+  "error.host.iceServersMissing": "远程 Signal 没有提供 ICE 服务器。",
+  "error.host.keyRotationUnavailable": "没有账户服务，该服务器无法更换密钥。",
+  "error.host.keyRotationRefused": "账户服务不接受新的服务器密钥。当前密钥继续使用。",
+  "error.host.webRtcNotConfigured": "尚未配置 WebRTC 主机服务。",
+  "error.host.runtimeNotInstalled": "未安装远程桌面运行环境。",
+  "error.host.setupUnavailable": "暂时无法设置权限。",
+  "error.host.accountChangedDuringUpdate": "更新该服务器期间，已登录的账户发生了变化。",
+  "error.host.nameBeforePublish": "发布这个 OpenBot 之前，请先给它命名。",
+  "error.host.memberNotFound": "找不到该远程成员。",
+  "error.host.publishBeforeInvite": "创建邀请之前，请先将这个 OpenBot 设为公开。",
+  "error.host.teamAccessUnavailable": "你目前没有可用的团队访问权限。",
+  "error.host.ownerIdentityUnavailable": "主机所有者的身份不可用。",
+  "error.host.reserveAddressFailed": "无法预留公开地址。",
+  "error.host.publishFailed": "无法发布这个 OpenBot。",
+  "error.host.mobileConnectPublishFailed": "无法为 Mobile Connect 发布这个 OpenBot。",
+  "error.host.mobileConnectHostChanged": "Mobile Connect 主机已变化。请重试。",
+  "error.host.mobileConnectHostMismatch": "你的账户中此服务器的密钥不同，请重试。",
+  "error.host.noServer": "这台电脑上没有可供修改的服务器。",
+  "error.host.identityLocalOnly": "服务器名称和徽标只能在运行它的电脑上更改。",
+  "error.host.timezoneInvalid": "无法识别该时区。",
+  "error.host.signalHomeUnknown": "此 Signal 服务器不可用。",
+  "error.host.turnLimitInvalid": "此线程数上限无效。",
+  "error.host.agentLimitInvalid": "此助手数上限无效。",
+  "error.host.maintenanceInterrupted": "主机维护被中断。请先验证应用并重置主机状态，再重试。",
+  "error.host.updateFailed":
+    "主机更新在“{phase}”阶段失败。请先验证软件包所有权、签名、租户状态和可用磁盘空间，再重置状态。",
+  "error.host.tenantsNotIdle": "租户未能在两小时内保持五分钟的空闲。",
+  "error.host.tenantShutdownTimeout": "租户关闭超时。没有开始替换应用。",
+  "error.host.tenantHealthMissing": "重启后租户的健康报告缺失或不正常。请先检查租户会话，再进行下一次更新。",
+  "error.host.sharedInstructionsInvalid": "此文本无效或过长。",
+  "error.host.personalityInvalid": "此回复风格未知。",
+} as const satisfies PartialTranslation<typeof source>;

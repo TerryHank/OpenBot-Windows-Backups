@@ -1,0 +1,30 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/mobile/shared";
+
+export const messages = {
+  "mobile.shared.crop.choose": "اختيار",
+  "mobile.shared.crop.label": "قص الصورة",
+  "mobile.shared.crop.hint": "اسحب لتحريك الصورة. اقرص لتغيير حجمها.",
+  "mobile.shared.splash.loading": "جارٍ تحميل الحساب",
+  "mobile.shared.photo.openFailed": "تعذّر فتح هذه الصورة. حاول مرة أخرى.",
+  "mobile.shared.photo.tooLarge": "لم يتمكن OpenBot من تصغير هذه الصورة بما يكفي. اختر صورة أبسط.",
+  "mobile.shared.save.changes": "حفظ التغييرات",
+  "mobile.shared.permission.openSettings": "فتح الإعدادات",
+  "mobile.shared.permission.notNow": "ليس الآن",
+  "mobile.shared.permission.camera.title": "الوصول إلى الكاميرا متوقف",
+  "mobile.shared.permission.camera.body": "شغّل الكاميرا لـ OpenBot في الإعدادات لمسح الرموز والتقاط الصور.",
+  "mobile.shared.permission.microphone.title": "الميكروفون متوقف",
+  "mobile.shared.permission.microphone.body": "شغّل الميكروفون لـ OpenBot في الإعدادات للإملاء والتحدث.",
+  "mobile.shared.permission.photos.title": "الوصول إلى الصور متوقف",
+  "mobile.shared.permission.photos.body": "شغّل الوصول إلى الصور لـ OpenBot في الإعدادات لحفظ الصور وإرفاقها.",
+  "mobile.shared.permission.notifications.title": "الإشعارات متوقفة",
+  "mobile.shared.permission.notifications.body": "شغّل إشعارات OpenBot في الإعدادات لتلقي الردود والطلبات.",
+  "mobile.shared.permission.location.title": "الوصول إلى الموقع متوقف",
+  "mobile.shared.permission.location.body": "شغّل الوصول إلى الموقع لـ OpenBot في الإعدادات لمشاركة موقعك.",
+  "mobile.shared.unavailable.permissionTitle": "غير متاح لدورك",
+  "mobile.shared.unavailable.permissionBody": "اطلب ذلك من مالك هذا الخادم أو أحد مشرفيه.",
+  "mobile.shared.unavailable.updateTitle": "يحتاج هذا الخادم إلى تحديث",
+  "mobile.shared.unavailable.updateBody": "حدّث OpenBot على هذا الخادم لاستخدام هذا على هاتفك.",
+  "mobile.shared.unavailable.offlineTitle": "هذا الخادم غير متصل",
+  "mobile.shared.unavailable.offlineBody": "سيظهر هذا عند اتصال الخادم.",
+} as const satisfies PartialTranslation<typeof source>;

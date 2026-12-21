@@ -1,0 +1,1243 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new PR push cancels the old run. On main, a run always completes, and only the newest commit
+# waits for it: GitHub cancels an older waiting run. Merges come faster than one run takes, so each
+# run tests all the commits merged since the last run, and runner use does not grow with each merge.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
+jobs:
+  detect:
+    # A pull request runs each lane only when a path the lane reads changed. A path every
+    # workspace reads - the lockfile, a shared package, a workflow - runs all of them. A push to
+    # main and a manual run always run every lane: `deploy-production` needs them, and a skipped
+    # need would skip the deploy.
+    #
+    # `code` runs for every change except Markdown that no build or test reads: lint and knip cover
+    # every workspace. `docs` runs for any Markdown change, so that `Check` still checks its links. `desktop` lists what it skips, not what it reads: the other apps, which the
+    # Electron build does not read. `api` also reads the renderer: the Worker bundles its preview
+    # and web client.
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CI_RUNNER: ${{ vars.CI_SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && 'openbot-ci' || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.passed.outputs.jobs || '[]' }}
+      pass_keys: ${{ steps.passed.outputs.keys }}
+      code: ${{ steps.lanes.outputs.code }}
+      docs: ${{ steps.lanes.outputs.docs }}
+      desktop: ${{ steps.lanes.outputs.desktop }}
+      api: ${{ steps.lanes.outputs.api }}
+      remote: ${{ steps.lanes.outputs.remote }}
+      storybook: ${{ steps.lanes.outputs.storybook }}
+      schema: ${{ steps.lanes.outputs.schema }}
+      surfaces: ${{ steps.lanes.outputs.surfaces }}
+      ci_runner: ${{ env.CI_RUNNER }}
+      overflow_runner: ${{ steps.overflow.outputs.runner || env.CI_RUNNER }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request checks out its merge commit. Its first parent is the base branch, so the
+          # two commits hold exactly the changes the pull request brings.
+          fetch-depth: 2
+
+      - name: Select lanes
+        id: lanes
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            changed="package.json"
+          else
+            # Without `--no-renames`, a moved file lists only its new path, and a move to `docs/`
+            # would hide the path that a lane reads.
+            changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+          fi
+          # Markdown that no build or test reads changes no lane. Not every Markdown file: the API
+          # bundles CHANGELOG.md, and the renderer bundles Markdown from `resources/`.
+          docs='^((docs|plans|changelog\.d)/.+\.md|(.+/)?AGENTS\.md|(ANALYTICS|CODE_OF_CONDUCT|CONTRIBUTING|PRIVACY|README|SECURITY|SUPPORT)\.md)$'
+          all="$changed"
+          changed="$(grep -Ev "$docs" <<<"$changed" || true)"
+          shared='^(package\.json|bun\.lock|bunfig\.toml|\.nvmrc|biome(\.full)?\.json|tsconfig[^/]*\.json|\.github/|packages/|patches/|tools/|vendor/)'
+          key_commit=HEAD
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then key_commit=HEAD^2; fi
+          entries="$(git ls-tree -r --full-tree "$key_commit" | awk -F'\t' -v OFS='\t' '{ split($1, a, " "); print $2, a[3] }' | DOCS="$docs" awk -F'\t' '$1 !~ ENVIRON["DOCS"]')"
+          lane_key() {
+            echo "key_$1=$(A="$2" B="$3" awk -F'\t' -v mode="$4" '(mode == "match" && ($1 ~ ENVIRON["A"] || $1 ~ ENVIRON["B"])) || (mode == "unless" && $1 !~ ENVIRON["A"])' <<<"$entries" | sha256sum | cut -c1-20)" >> "$GITHUB_OUTPUT"
+          }
+          lane() {
+            if grep -Eq "$shared|$2" <<<"$changed"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          # The inverse, for a lane that reads most of the repository: it runs when a changed path
+          # does not match the pattern.
+          lane_unless() {
+            if grep -Ev "$2" <<<"$changed" | grep -q .; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          lane_key code "$shared" '.' match
+          lane code '.'
+          # Every Markdown file, before the filter above removed some of them.
+          if grep -Eq "\.md$|^scripts/check-doc-links\.ts$" <<<"$all" || grep -Eq "$shared" <<<"$changed"; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs=false" >> "$GITHUB_OUTPUT"
+          fi
+          lane_unless desktop '^(apps/(auth-api|landing|web|browser-extension|obsidian-plugin|mobile|mobile-updates|site-router|status)|docker|remote)/'
+          lane api '^(apps/(auth-api|landing|web|site-router)|src/renderer|resources|marketplace)/|^scripts/(cloudflare-|auth-api-objects-worker\.ts$|deploy-auth-api\.ts$)|^(apps/mobile/)?CHANGELOG\.md$'
+          lane remote '^(remote|scripts)/|^src/main/(team-webrtc-host-gateway|host-live-connection)\.ts$'
+          lane storybook '^(src|apps/(auth-api|status)|\.storybook|resources|marketplace|build)/'
+          lane schema '^(src/backend/|scripts/released-schema-fixtures\.ts$)'
+          lane surfaces '^(apps/(browser-extension|obsidian-plugin|mobile|mobile-updates|site-router|status)|remote|scripts)/'
+          cat "$GITHUB_OUTPUT"
+
+      - name: Choose the runner of the overflow lanes
+        id: overflow
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          BACKLOG_MIN: 4
+          GITHUB_MAX: 18
+          OVERFLOW_JOBS: 4
+        run: |
+          if [ "$CI_RUNNER" != openbot-ci ]; then
+            echo "runner=$CI_RUNNER" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          api() { curl -fsS --retry 3 --header "authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPOSITORY/actions/$1"; }
+          backlog=0
+          hosted=0
+          for id in $(for status in queued in_progress; do api "runs?status=$status&per_page=100"; done | jq -r --argjson self "$RUN_ID" '.workflow_runs[] | select(.id != $self) | .id' | sort -u); do
+            read -r waiting running < <(api "runs/$id/jobs?filter=latest&per_page=100" | jq -r '[
+              ([.jobs[] | select(.status == "queued" and any(.labels[]; . == "openbot-ci" or . == "openbot-ci-big"))] | length),
+              ([.jobs[] | select((.status == "queued" or .status == "in_progress") and all(.labels[]; . != "openbot-ci" and . != "openbot-ci-big" and . != "self-hosted"))] | length)
+            ] | @tsv')
+            backlog=$((backlog + waiting))
+            hosted=$((hosted + running))
+          done
+          runner=openbot-ci
+          if [ "$backlog" -ge "$BACKLOG_MIN" ] && [ $((hosted + OVERFLOW_JOBS)) -le "$GITHUB_MAX" ]; then
+            runner=ubuntu-latest
+          fi
+          echo "runner=$runner" >> "$GITHUB_OUTPUT"
+          echo "Self-hosted jobs waiting: $backlog. GitHub-hosted jobs: $hosted. The overflow lanes run on $runner." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Find jobs that already passed
+        id: passed
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          LANES: ${{ toJSON(steps.lanes.outputs) }}
+        run: |
+          flags="$(jq -r '[.code, .docs, .desktop, .api, .remote, .storybook, .schema, .surfaces] | join(",")' <<<"$LANES")"
+          tree="$(git rev-parse 'HEAD^2^{tree}')"
+          declare -A lane=([check]=tree [browser]=code [tests-desktop]=code [signal-e2e]=code [team-api-routes-e2e]=code [reverse-actions-e2e]=code [provider-fakes-e2e]=code [surfaces]=code [mobile-runtime]=code [api]=code [storybook]=code)
+          declare -A shards=([check]=1 [browser]=1 [tests-desktop]=1 [signal-e2e]=1 [team-api-routes-e2e]=1 [reverse-actions-e2e]=1 [provider-fakes-e2e]=1 [surfaces]=1 [mobile-runtime]=1 [api]=1 [storybook]=1)
+          keys='{}'
+          passed='[]'
+          for job in "${!lane[@]}"; do
+            if [ "${lane[$job]}" = tree ]; then
+              input="$tree"
+            else
+              input="$(jq -r --arg k "key_${lane[$job]}" '.[$k]' <<<"$LANES")"
+            fi
+            key="ci-pass-$job-$(printf '%s %s' "$flags" "$input" | sha256sum | cut -c1-20)"
+            keys="$(jq -c --arg j "$job" --arg k "$key" '. + {($j): $k}' <<<"$keys")"
+            found="$(curl -fsS --header "authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$REPOSITORY/actions/caches?ref=$REF&key=$key-&per_page=100" \
+              | jq -r '.actions_caches[].key' || true)"
+            complete=true
+            for shard in $(seq 1 "${shards[$job]}"); do
+              grep -qxF "$key-$shard" <<<"$found" || complete=false
+            done
+            if [ "$complete" = true ]; then
+              passed="$(jq -c --arg j "$job" '. + [$j]' <<<"$passed")"
+            fi
+          done
+          echo "keys=$keys" >> "$GITHUB_OUTPUT"
+          echo "jobs=$passed" >> "$GITHUB_OUTPUT"
+          echo "Jobs that already passed with the same inputs: $passed"
+
+  check:
+    # `check:desktop` is this job and `browser` together, in that order. The
+    # browser smoke test starts the real Electron binary under xvfb on another
+    # Ubuntu runner, so the two run side by side. The install here is the full
+    # one: this job builds with electron-vite, which resolves the `electron`
+    # package.
+    #
+    # Branch protection requires this job, and a skipped required check counts as passed. So it
+    # runs when `detect` did not succeed, and it skips only when `detect` found no code change and
+    # no Markdown change. A Markdown-only change runs only the link check.
+    name: Check
+    needs: detect
+    if: ${{ (!cancelled() && (needs.detect.result != 'success' || needs.detect.outputs.code == 'true' || needs.detect.outputs.docs == 'true')) && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'check') }}
+    runs-on: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '["openbot-ci-big"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 60
+    env:
+      CODE: ${{ needs.detect.result != 'success' || needs.detect.outputs.code == 'true' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Check unused files and dependencies
+        if: env.CODE == 'true'
+        run: bun run knip:check
+
+      - name: Check image asset directories
+        if: env.CODE == 'true'
+        run: bun run check:assets
+
+      - name: Check plugin catalog
+        if: env.CODE == 'true'
+        run: bun run marketplace:build:plugins -- --check
+
+      - name: Check the mobile chart view document
+        if: env.CODE == 'true'
+        run: bun run mobile:build:chart-view -- --check
+
+      - name: Check the mobile PDF CMap data
+        if: env.CODE == 'true'
+        run: bun scripts/build-pdf-cmaps.ts --check && bun scripts/pdf-cmaps-smoke.ts
+
+      - name: Check Markdown links and anchors
+        run: bun run check:doc-links
+
+      - name: Check the CI shards
+        if: env.CODE == 'true'
+        run: bun run check:ci-shards
+
+      - name: Check desktop application
+        if: env.CODE == 'true'
+        run: bun run check:desktop:static
+
+      # Not in the parallel group: it fetches a release tag into the shallow clone, and a parallel
+      # `git fetch` (released database schemas) then fails on `.git/shallow.lock`.
+      - name: Check frozen migrations
+        if: env.CODE == 'true'
+        run: bun run check:migrations
+
+      - parallel:
+          - name: Check translation catalogs
+            if: env.CODE == 'true'
+            run: bun run i18n:check
+
+          - name: Check ratcheted TypeScript options
+            if: env.CODE == 'true'
+            run: bun run types:ratchet
+
+          - name: Check agent context budget
+            if: env.CODE == 'true'
+            run: bun run check:agent-context
+
+          - name: Check translated What's new notes
+            if: env.CODE == 'true'
+            run: bun scripts/whats-new-translations.ts
+
+          - name: Check minimum app versions
+            if: env.CODE == 'true'
+            run: bun run check:app-minimum-version
+
+          # Fails after a release that changed the database schema until `releases.json` has it. It
+          # takes about 50 s, so it runs only when the database code changes: a new migration must be
+          # tested from every released schema. `git archive` needs only the tag commits.
+          - name: Check released database schemas
+            if: needs.detect.result != 'success' || needs.detect.outputs.schema == 'true'
+            run: |
+              git fetch --no-tags --depth=1 origin '+refs/tags/v*:refs/tags/v*'
+              bun scripts/released-schema-fixtures.ts --check
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['check'] }}-${{ matrix.shard || 1 }}
+
+  browser:
+    # The smoke test starts the real Electron binary and opens windows, so it
+    # needs a display. Ubuntu runners have none, so it runs under xvfb, where
+    # the queue is shorter and the boot faster than a macOS runner. The install
+    # is the default full one: it downloads the Electron binary the test
+    # starts, which `development-checks.md` measures as faster than restoring
+    # a binary cache.
+    name: Browser smoke
+    needs: detect
+    if: ${{ (needs.detect.outputs.desktop == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'browser') }}
+    runs-on: ${{ needs.detect.outputs.ci_runner || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - parallel:
+          - name: Set up Bun
+            uses: ./.github/actions/setup-bun
+
+          - name: Install a virtual display
+            shell: bash
+            run: |
+              command -v xvfb-run >/dev/null && exit 0
+              sudo apt-get update
+              sudo apt-get install --no-install-recommends --yes xvfb
+
+      - name: Run the browser smoke test
+        if: matrix.shard == 1 || matrix.shard == 0
+        run: xvfb-run -a bun run test:browser
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['browser'] }}-${{ matrix.shard || 1 }}
+
+  tests-desktop:
+    name: Tests (desktop)
+    needs: detect
+    if: ${{ (needs.detect.outputs.code == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'tests-desktop') }}
+    runs-on: ${{ fromJSON(needs.detect.outputs.overflow_runner == 'openbot-ci' && '["openbot-ci-big"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          install: ignore-scripts
+
+      - name: Run desktop tests
+        run: bun run test:desktop
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['tests-desktop'] }}-${{ matrix.shard || 1 }}
+
+  signal-e2e:
+    # Starts the real Signal service with throwaway secrets and checks its secret and
+    # authentication rules over HTTP and WebSocket. It needs no external service.
+    name: Signal E2E
+    needs: detect
+    if: ${{ (needs.detect.outputs.remote == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'signal-e2e') }}
+    runs-on: ${{ needs.detect.outputs.overflow_runner || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          install: ignore-scripts
+
+      - name: Run the Signal E2E test
+        if: matrix.shard == 1 || matrix.shard == 0
+        run: bun run test:signal
+
+      - name: Upload the Signal E2E report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: signal-security-e2e-${{ matrix.shard }}
+          path: |
+            .openbot-build/signal-security-e2e/
+          if-no-files-found: ignore
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['signal-e2e'] }}-${{ matrix.shard || 1 }}
+
+  team-api-routes-e2e:
+    # Drives the real Team API server over HTTP on a loopback port, with the real team store and
+    # direct-message store on temporary files and an in-memory agent service. It needs no Electron,
+    # display or external service.
+    name: Team API routes E2E
+    needs: detect
+    if: ${{ (needs.detect.outputs.desktop == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'team-api-routes-e2e') }}
+    runs-on: ${{ needs.detect.outputs.ci_runner || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          install: ignore-scripts
+
+      - name: Run the Team API routes E2E test
+        run: bun run test:team-api-routes
+
+      - name: Run the joined-server sync E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:remote-sync
+
+      - name: Run the joined-server sync over WebRTC E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:remote-sync-webrtc
+
+      - name: Upload the Team API routes E2E report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: team-api-routes-e2e
+          path: |
+            .openbot-build/team-api-routes-e2e/
+            .openbot-build/remote-server-sync-e2e/
+            .openbot-build/remote-server-sync-webrtc-e2e/
+          if-no-files-found: ignore
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['team-api-routes-e2e'] }}-${{ matrix.shard || 1 }}
+
+  reverse-actions-e2e:
+    name: Team API and reverse actions E2E
+    needs: detect
+    if: ${{ (needs.detect.outputs.desktop == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'reverse-actions-e2e') }}
+    runs-on: ${{ needs.detect.outputs.overflow_runner || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          install: ignore-scripts
+
+      - name: Run the Team API legacy clients E2E test
+        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
+        run: bun run test:team-legacy-clients
+
+      - name: Run the Team API protocol 10 E2E test
+        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
+        run: bun run test:team-protocol-v10
+
+      - name: Run the Team protocol decoder E2E test
+        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
+        run: bun run test:team-protocol-decoders
+
+      - name: Run the Team WebRTC wire parity E2E test
+        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
+        run: bun run test:team-webrtc-wire-parity
+
+      - name: Run the Team session revoke and reconnect E2E test
+        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
+        run: bun run test:team-session-revoke
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: reverse-actions-e2e-${{ matrix.shard }}
+          path: |
+            .openbot-build/team-api-legacy-clients-e2e/
+            .openbot-build/team-protocol-v10-e2e/
+            .openbot-build/team-protocol-decoder-e2e/
+            .openbot-build/team-webrtc-wire-parity-e2e/
+            .openbot-build/team-session-revoke-e2e/
+          if-no-files-found: ignore
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['reverse-actions-e2e'] }}-${{ matrix.shard || 1 }}
+
+  provider-fakes-e2e:
+    name: Provider fakes E2E
+    needs: detect
+    if: ${{ (needs.detect.outputs.desktop == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'provider-fakes-e2e') }}
+    runs-on: ${{ needs.detect.outputs.ci_runner || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          install: ignore-scripts
+
+      - name: Run the provider conformance E2E test
+        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
+        run: bun run test:provider-conformance
+
+      - name: Run the recorded provider transcripts E2E test
+        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
+        run: bun run test:provider-transcript-replay
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: provider-fakes-e2e-${{ matrix.shard }}
+          path: |
+            .openbot-build/provider-conformance-e2e/
+            .openbot-build/provider-transcript-replay-e2e/
+          if-no-files-found: ignore
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['provider-fakes-e2e'] }}-${{ matrix.shard || 1 }}
+
+  surfaces:
+    # `desktop:typecheck` covers only the desktop projects, so without this job
+    # `apps/mobile`, `apps/site-router`, `packages/team-client`, `remote/api`,
+    # `packages/logging`, `packages/user-errors` and `packages/i18n`
+    # first break at release time rather than on the pull request that broke
+    # them. Mobile's typecheck generates `expo-env.d.ts` and the uniwind
+    # declarations first - both are gitignored, so a fresh checkout cannot
+    # resolve `global.css`. `remote/api` is typechecked through the workspace's
+    # own script; its `include` reaches `../scripts/*.ts`, so the stack scripts
+    # come with it. `remote:check:compose` is the rest of
+    # `remote:check`: `docker compose config` interpolates client-side and never
+    # opens a socket, so it validates both Compose files on a runner with no
+    # daemon.
+    name: Surfaces
+    needs: detect
+    if: ${{ (needs.detect.outputs.surfaces == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'surfaces') }}
+    runs-on: ${{ needs.detect.outputs.ci_runner || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          install: ignore-scripts
+
+      - parallel:
+          - name: Typecheck mobile
+            run: bun run mobile:typecheck
+
+          - name: Typecheck team client
+            run: bun run typecheck:team-client
+
+      - parallel:
+          - name: Typecheck site router
+            run: bun run typecheck:sites
+
+          - name: Typecheck mobile update server
+            run: bun run typecheck:updates
+
+          - name: Typecheck remote API
+            run: bun run typecheck:remote
+
+          - name: Typecheck status page
+            run: bun run typecheck:status
+
+          - name: Typecheck browser extension
+            run: bun run typecheck:extension
+
+          - name: Typecheck Obsidian plugin
+            run: bun run typecheck:obsidian
+
+      - name: Build Obsidian plugin
+        run: bun run --cwd apps/obsidian-plugin build
+
+      - name: Upload the Obsidian plugin
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          path: apps/obsidian-plugin/dist/openbot.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build browser extension
+        run: bun run --cwd apps/browser-extension build
+
+      - parallel:
+          - name: Typecheck logging
+            run: bun run typecheck:logging
+
+          - name: Typecheck telemetry
+            run: bun run typecheck:telemetry
+
+          - name: Typecheck user errors
+            run: bun run typecheck:user-errors
+
+          - name: Typecheck i18n
+            run: bun run typecheck:i18n
+
+      - name: Validate the remote Compose files
+        run: bun run remote:check:compose
+
+
+      - name: Run the share extension page E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:mobile-share-sender
+
+      - name: Upload the share extension page E2E report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mobile-share-sender-e2e
+          path: .openbot-build/mobile-share-sender-e2e/report.json
+          if-no-files-found: ignore
+
+      - name: Run the mobile chart view E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:mobile-chart-view
+
+      - name: Upload the mobile chart view E2E report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mobile-chart-view-e2e
+          path: .openbot-build/mobile-chart-view-e2e/
+          if-no-files-found: ignore
+
+      - name: Run the long thinking step E2E test when the desktop job is off
+        if: ${{ !cancelled() && needs.detect.outputs.desktop != 'true' }}
+        run: bun scripts/thinking-step-long-text-e2e.ts
+
+      - name: Run the phone connection E2E test when the Signal job is off
+        if: ${{ !cancelled() && needs.detect.outputs.remote != 'true' }}
+        run: bun run test:remote-peer-signal-home
+
+      - name: Run the mobile stream reconcile E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:mobile-stream-reconcile
+
+      - name: Upload the mobile chat and connection E2E reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mobile-stream-reconcile-e2e
+          path: |
+            .openbot-build/mobile-stream-reconcile-e2e/report.json
+            .openbot-build/thinking-step-long-text-e2e/report.json
+            .openbot-build/remote-peer-signal-home-e2e/report.json
+          if-no-files-found: ignore
+
+      - name: Run the mobile update server E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:mobile-ota
+
+      - name: Run the mobile OTA release notes E2E test
+        if: ${{ !cancelled() }}
+        env:
+          GIT_AUTHOR_NAME: ci
+          GIT_AUTHOR_EMAIL: ci@example.invalid
+          GIT_COMMITTER_NAME: ci
+          GIT_COMMITTER_EMAIL: ci@example.invalid
+        run: bun run test:mobile-ota-notes
+
+      - name: Run the mobile release announcement E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:mobile-release-announcement
+
+      - name: Upload the mobile update E2E reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mobile-ota-e2e
+          path: |
+            .openbot-build/mobile-ota-e2e/report.json
+            .openbot-build/mobile-ota-release-notes-e2e.json
+            .openbot-build/mobile-release-announcement-e2e.json
+          if-no-files-found: ignore
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['surfaces'] }}-${{ matrix.shard || 1 }}
+
+  mobile-runtime:
+    # Says when a pull request makes a new native runtime version of the mobile app. Such a change
+    # reaches phones only with a store build, and after it `main` cannot go over the air to the
+    # current store build. It is a notice, not a required check: `bun run mobile:ota:publish`
+    # refuses such a commit in any case. See apps/mobile/README.md#over-the-air-updates.
+    name: Mobile runtime version
+    needs: detect
+    if: ${{ (github.event_name == 'pull_request' && needs.detect.outputs.surfaces == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'mobile-runtime') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and the base branch commit, its first parent.
+          fetch-depth: 2
+
+      # Most pull requests change no file that the native build reads. They need no comparison.
+      - name: Find changes that can reach the native build
+        id: inputs
+        shell: bash
+        run: |
+          if git diff --name-only --no-renames HEAD^1 HEAD | grep -Eq '^(apps/mobile/(app\.json|app\.config\.js|eas\.json|package\.json|fingerprint\.config\.js|\.gitignore|modules/|plugins/|certs/|assets/|src/features/share/extension/)|patches/|bun\.lock$|scripts/mobile-share-sender\.ts$)'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Mobile runtime: no change. No file that the native build reads changed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up Bun
+        if: steps.inputs.outputs.changed == 'true'
+        uses: ./.github/actions/setup-bun
+        with:
+          install: ignore-scripts
+
+      - name: Install the base commit
+        if: steps.inputs.outputs.changed == 'true'
+        shell: bash
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          cd "$RUNNER_TEMP/base"
+          bun install --frozen-lockfile --ignore-scripts
+
+      - name: Compare the runtime versions
+        if: steps.inputs.outputs.changed == 'true'
+        run: bun scripts/mobile-ota.ts compare-runtime --base-dir "$RUNNER_TEMP/base"
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['mobile-runtime'] }}-${{ matrix.shard || 1 }}
+
+  api:
+    # `check:api` ends with `api:build:check`, the preview build of the Worker. For a pull request
+    # from this repository, this job uploads that build. It has no write token, and its only secret
+    # is the read-only key of the private home page beam repository (see `LandingBeam.tsx`). The
+    # trusted `cloudflare-preview.yml` workflow uploads the build and comments on the pull request
+    # after this run completes; it runs code from `main` only. Forks get no preview. A pull request
+    # that skips this lane, or fails it, keeps the preview of its last commit that built one.
+    name: API
+    needs: detect
+    if: ${{ (needs.detect.outputs.api == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'api') }}
+    runs-on: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '["openbot-ci-big"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Forks and Dependabot get no key. They build the home page with no beam.
+      - name: Look for the home page beam key
+        id: beam
+        env:
+          LASER_FLOW_DEPLOY_KEY: ${{ secrets.LASER_FLOW_DEPLOY_KEY }}
+        run: echo "present=$([ -n "$LASER_FLOW_DEPLOY_KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the home page beam
+        if: steps.beam.outputs.present == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: openbot-hub/openbot-laser-flow
+          ssh-key: ${{ secrets.LASER_FLOW_DEPLOY_KEY }}
+          path: apps/auth-api/src/vendor/laser-flow
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          install: ignore-scripts
+
+      - name: Check API
+        run: |
+          for name in typecheck:api test:api test:billing-snapshot test:credits test:account-deletion test:access-token-revoke test:session-ticket-replica api:build:check; do
+            bun run "$name"
+          done
+
+      - name: Upload preview build
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && (matrix.shard == 1 || matrix.shard == 0) }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cloudflare-preview
+          path: apps/auth-api/dist
+          # The build writes `.assetsignore`, which keeps the config out of the public assets.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Check the separate Cloudflare deployments
+        if: ${{ (github.event_name == 'pull_request') && (matrix.shard == 1 || matrix.shard == 0) }}
+        run: |
+          node --import tsx apps/auth-api/scripts/cloudflare-frontends-e2e.ts --preview
+          bun run --cwd apps/auth-api build:account
+          bun scripts/auth-api-server-size.ts
+          bun scripts/cloudflare-objects-e2e.ts
+          bun run --cwd apps/auth-api build:landing
+          bun run --cwd apps/auth-api build:web
+          node --import tsx apps/auth-api/scripts/cloudflare-frontends-e2e.ts
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['api'] }}-${{ matrix.shard || 1 }}
+
+  storybook:
+    name: Storybook build
+    needs: detect
+    if: ${{ (needs.detect.outputs.storybook == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'storybook') }}
+    runs-on: ${{ fromJSON(needs.detect.outputs.overflow_runner == 'openbot-ci' && '["openbot-ci-big"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          install: ignore-scripts
+
+      - name: Build Storybook
+        run: bun run build-storybook
+        env:
+          # This output is not published. Skip Solid's per-component docgen analysis.
+          OPENBOT_STORYBOOK_CHECK: "true"
+
+      - name: Remember that this job passed
+        if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
+        uses: ./.github/actions/ci-pass
+        with:
+          key: ${{ fromJSON(needs.detect.outputs.pass_keys)['storybook'] }}-${{ matrix.shard || 1 }}
+
+  all-checks-pass:
+    # A summary of every job. Branch protection requires `Check`, not this job. A lane that
+    # `detect` skipped counts as passed; a failed or cancelled job, including `detect` itself,
+    # fails this one.
+    name: All required checks pass
+    if: always()
+    needs: [detect, check, browser, tests-desktop, signal-e2e, team-api-routes-e2e, reverse-actions-e2e, provider-fakes-e2e, surfaces, api, storybook]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail on a failed or cancelled job
+        shell: bash
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *)
+                echo "A required job ended as $result." >&2
+                exit 1
+                ;;
+            esac
+          done
+
+  deploy-production:
+    name: Deploy Cloudflare production
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # `surfaces` gates the deploy even though the Worker it ships lives in
+    # `apps/auth-api`, which `api` already covers: mobile, the site router, the
+    # team client and the remote stack all consume the account API, so a red
+    # Surfaces is the signal that this deploy is the thing about to break them.
+    needs: [check, browser, tests-desktop, signal-e2e, team-api-routes-e2e, reverse-actions-e2e, provider-fakes-e2e, api, storybook, surfaces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: cloudflare-production
+    # Template selection changes Worker settings. Do not race a Worker deployment.
+    concurrency:
+      group: cloudflare-production-worker
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 64
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Select Cloudflare deployments
+        id: order
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="$(bash scripts/cloudflare-deployed-commit.sh openbot-auth-api)"
+          landing="$(bash scripts/cloudflare-deployed-commit.sh openbot-landing)"
+          web="$(bash scripts/cloudflare-deployed-commit.sh openbot-web)"
+          bun scripts/cloudflare-deploy-targets.ts "$api" "$landing" "$web" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the home page beam
+        if: steps.order.outputs.landing == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: openbot-hub/openbot-laser-flow
+          ssh-key: ${{ secrets.LASER_FLOW_DEPLOY_KEY }}
+          path: apps/auth-api/src/vendor/laser-flow
+          persist-credentials: false
+
+      - name: Build the account Worker
+        if: steps.order.outputs.api == 'true'
+        run: |
+          bun run --cwd apps/auth-api build:account
+          bun scripts/auth-api-server-size.ts
+
+      - name: Build the public site
+        if: steps.order.outputs.landing == 'true'
+        env:
+          VITE_OPENBOT_GITHUB_STARS: ${{ github.event.repository.stargazers_count }}
+        run: |
+          bun run --cwd apps/auth-api build:landing
+          bun apps/auth-api/scripts/keep-previous-assets.ts --client=apps/landing/dist/client
+
+      - name: Build the browser app
+        if: steps.order.outputs.web == 'true'
+        run: |
+          bun run --cwd apps/auth-api build:web
+          bun apps/auth-api/scripts/keep-previous-assets.ts --client=apps/web/dist/app-assets --origin=https://openbot.run/app-assets/
+
+      - name: Prepare runtime secrets
+        if: steps.order.outputs.api == 'true'
+        id: runtime-secrets
+        shell: bash
+        env:
+          EMAIL_SMTP_PASSWORD: ${{ secrets.EMAIL_SMTP_PASSWORD }}
+          EMAIL_SMTP_OVERFLOW_PASSWORD: ${{ secrets.EMAIL_SMTP_OVERFLOW_PASSWORD }}
+          EMAIL_SMTP_OVERFLOW_2_PASSWORD: ${{ secrets.EMAIL_SMTP_OVERFLOW_2_PASSWORD }}
+          EMAIL_SMTP_OVERFLOW_3_PASSWORD: ${{ secrets.EMAIL_SMTP_OVERFLOW_3_PASSWORD }}
+          SKILLS_ADMIN_TOKEN: ${{ secrets.SKILLS_ADMIN_TOKEN }}
+          SITE_OPERATIONS_ADMIN_TOKEN: ${{ secrets.SITE_OPERATIONS_ADMIN_TOKEN }}
+          SERVER_CLAIMS_ADMIN_TOKEN: ${{ secrets.SERVER_CLAIMS_ADMIN_TOKEN }}
+          SITE_REPORT_HASH_SECRET: ${{ secrets.SITE_REPORT_HASH_SECRET }}
+          REMOTE_TICKET_PRIVATE_JWK: ${{ secrets.REMOTE_TICKET_PRIVATE_JWK }}
+          REMOTE_TICKET_PUBLIC_JWKS: ${{ secrets.REMOTE_TICKET_PUBLIC_JWKS }}
+          REMOTE_AUTH_WEBHOOK_SECRET: ${{ secrets.REMOTE_AUTH_WEBHOOK_SECRET }}
+          OPENPANEL_CLIENT_ID: ${{ secrets.OPENPANEL_CLIENT_ID }}
+          OPENPANEL_CLIENT_SECRET: ${{ secrets.OPENPANEL_CLIENT_SECRET }}
+          # Optional: an unset value keeps the value that the Worker has. See docs/hosted-servers.md.
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          BOAT_API_KEY: ${{ secrets.BOAT_API_KEY }}
+          BOAT_WEBHOOK_SECRET: ${{ secrets.BOAT_WEBHOOK_SECRET }}
+          # GitHub refuses an Actions secret name that starts with GITHUB_. The Worker name is GITHUB_APP_PRIVATE_KEY.
+          OPENBOT_GITHUB_APP_PRIVATE_KEY: ${{ secrets.OPENBOT_GITHUB_APP_PRIVATE_KEY }}
+          APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          COMPANY_SIGN_IN_SECRET: ${{ secrets.COMPANY_SIGN_IN_SECRET }}
+          HOSTED_ARCHIVE_KEY_SECRET: ${{ secrets.HOSTED_ARCHIVE_KEY_SECRET }}
+          B2_WORKER_KEY_ID_EU: ${{ secrets.B2_WORKER_KEY_ID_EU }}
+          B2_WORKER_APPLICATION_KEY_EU: ${{ secrets.B2_WORKER_APPLICATION_KEY_EU }}
+        run: |
+          secrets_path="$RUNNER_TEMP/openbot-worker-secrets.json"
+          umask 077
+          SECRETS_PATH="$secrets_path" bun -e '
+            const smtp = process.env.EMAIL_SMTP_PASSWORD;
+            const skillsAdmin = process.env.SKILLS_ADMIN_TOKEN;
+            const siteOperationsAdmin = process.env.SITE_OPERATIONS_ADMIN_TOKEN;
+            const serverClaimsAdmin = process.env.SERVER_CLAIMS_ADMIN_TOKEN;
+            const siteReportHash = process.env.SITE_REPORT_HASH_SECRET;
+            const remotePrivateJwk = process.env.REMOTE_TICKET_PRIVATE_JWK;
+            const remotePublicJwks = process.env.REMOTE_TICKET_PUBLIC_JWKS;
+            const remoteWebhookSecret = process.env.REMOTE_AUTH_WEBHOOK_SECRET;
+            const openpanelClientId = process.env.OPENPANEL_CLIENT_ID?.trim();
+            const openpanelClientSecret = process.env.OPENPANEL_CLIENT_SECRET?.trim();
+            if (!openpanelClientId || !openpanelClientSecret) {
+              throw new Error("OPENPANEL_CLIENT_ID and OPENPANEL_CLIENT_SECRET are required for production analytics.");
+            }
+            const path = process.env.SECRETS_PATH;
+            if (
+              !smtp ||
+              !skillsAdmin ||
+              !siteReportHash ||
+              !remotePrivateJwk ||
+              !remotePublicJwks ||
+              !remoteWebhookSecret ||
+              !path
+            ) {
+              throw new Error("Required production secrets are missing.");
+            }
+            // A Stripe or boat key without its webhook secret takes payments or makes sandboxes that
+            // the Worker never sees, so each pair is set together or not at all.
+            const optional = {};
+            for (const names of [
+              ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
+              ["BOAT_API_KEY", "BOAT_WEBHOOK_SECRET"],
+              // The Live Activity relay stays off until both are set.
+              ["APNS_PRIVATE_KEY", "APNS_KEY_ID"],
+              ["HOSTED_ARCHIVE_KEY_SECRET", "B2_WORKER_KEY_ID_EU", "B2_WORKER_APPLICATION_KEY_EU"],
+            ]) {
+              const present = names.filter((name) => process.env[name]?.trim());
+              if (present.length === 0) continue;
+              if (present.length !== names.length) throw new Error(`Set ${names.join(" and ")} together.`);
+              for (const name of names) optional[name] = process.env[name].trim();
+            }
+            for (const name of ["EMAIL_SMTP_OVERFLOW_PASSWORD", "EMAIL_SMTP_OVERFLOW_2_PASSWORD", "EMAIL_SMTP_OVERFLOW_3_PASSWORD"]) {
+              if (process.env[name]) optional[name] = process.env[name];
+            }
+            const githubAppKey = process.env.OPENBOT_GITHUB_APP_PRIVATE_KEY?.trim();
+            if (githubAppKey) optional.GITHUB_APP_PRIVATE_KEY = githubAppKey;
+            // Company sign-in stays off until it is set. It encrypts the stored client secrets, so it never changes.
+            const companySignInSecret = process.env.COMPANY_SIGN_IN_SECRET?.trim();
+            if (companySignInSecret) {
+              if (new TextEncoder().encode(companySignInSecret).byteLength < 32) {
+                throw new Error("COMPANY_SIGN_IN_SECRET must have at least 32 bytes.");
+              }
+              optional.COMPANY_SIGN_IN_SECRET = companySignInSecret;
+            }
+            // The Android notification relay stays off until the Firebase service account key is set.
+            const fcmServiceAccount = process.env.FCM_SERVICE_ACCOUNT?.trim();
+            if (fcmServiceAccount) {
+              let parsed;
+              try {
+                parsed = JSON.parse(fcmServiceAccount);
+              } catch {
+                parsed = null;
+              }
+              if (parsed?.type !== "service_account") throw new Error("FCM_SERVICE_ACCOUNT is not a Firebase service account key file.");
+              optional.FCM_SERVICE_ACCOUNT = fcmServiceAccount;
+            }
+            const stripeKey = optional.STRIPE_SECRET_KEY;
+            if (stripeKey && !stripeKey.startsWith("sk_live_") && !stripeKey.startsWith("rk_live_")) {
+              throw new Error("STRIPE_SECRET_KEY is not a live key.");
+            }
+            const secrets = {
+              ...optional,
+              OPENPANEL_CLIENT_ID: openpanelClientId,
+              OPENPANEL_CLIENT_SECRET: openpanelClientSecret,
+              EMAIL_SMTP_PASSWORD: smtp,
+              SKILLS_ADMIN_TOKEN: skillsAdmin,
+              SITE_REPORT_HASH_SECRET: siteReportHash,
+              ...(siteOperationsAdmin ? { SITE_OPERATIONS_ADMIN_TOKEN: siteOperationsAdmin } : {}),
+              ...(serverClaimsAdmin ? { SERVER_CLAIMS_ADMIN_TOKEN: serverClaimsAdmin } : {}),
+              REMOTE_TICKET_PRIVATE_JWK: remotePrivateJwk,
+              REMOTE_TICKET_PUBLIC_JWKS: remotePublicJwks,
+              REMOTE_AUTH_WEBHOOK_SECRET: remoteWebhookSecret,
+            };
+            await Bun.write(path, JSON.stringify(secrets));
+          '
+          echo "path=$secrets_path" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the public site
+        if: steps.order.outputs.landing == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node_modules/.bin/wrangler deploy --config apps/landing/dist/server/wrangler.json --message "$GITHUB_SHA"
+
+      - name: Deploy the browser app
+        if: steps.order.outputs.web == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node_modules/.bin/wrangler deploy --config apps/web/wrangler.jsonc --message "$GITHUB_SHA"
+
+      - name: Apply production D1 migrations
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler d1 migrations apply DB --remote --config wrangler.jsonc
+
+      - name: Apply production billing D1 migrations
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler d1 migrations apply BILLING_DB --remote --config wrangler.jsonc
+
+      - name: Apply production apps D1 migrations
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler d1 migrations apply APPS_DB --remote --config wrangler.jsonc
+
+      - name: Apply production host D1 migrations
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler d1 migrations apply HOST_DB --remote --config wrangler.jsonc
+
+      - name: Apply production sign-in D1 migrations
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler d1 migrations apply SIGNIN_DB --remote --config wrangler.jsonc
+
+      - name: Deploy public site router
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/site-router
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SITE_ROUTER_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler deploy --config wrangler.jsonc --keep-vars
+
+      # The production Worker sends email through this Worker, so it must exist first.
+      - name: Deploy email relay Worker
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler deploy --config wrangler.email-relay.jsonc
+
+      - name: Deploy objects Worker
+        if: steps.order.outputs.api == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: bun scripts/auth-api-objects-worker.ts "${{ steps.runtime-secrets.outputs.path }}" --message "$GITHUB_SHA"
+
+      - name: Deploy production Worker
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler deploy --config dist/server/wrangler.json --keep-vars --secrets-file "${{ steps.runtime-secrets.outputs.path }}" --message "$GITHUB_SHA"
+
+      - name: Remove temporary runtime secrets
+        if: always() && steps.runtime-secrets.outputs.path != ''
+        run: rm -f "${{ steps.runtime-secrets.outputs.path }}"
+
+      - name: Verify production deployment
+        if: steps.order.outputs.api == 'true' || steps.order.outputs.landing == 'true' || steps.order.outputs.web == 'true'
+        shell: bash
+        env:
+          SITE_HOSTING_EXPECTED_ENABLED: ${{ vars.SITE_HOSTING_EXPECTED_ENABLED }}
+        # Each check names the URL and the value that it received when it fails. A bare `test` or
+        # `grep -q` stops the step with no message, and the logs of earlier failures could not show
+        # which check failed. The received headers include `cf-cache-status` and `age`, which show
+        # whether the edge served a cached response of the previous Worker version.
+        run: |
+          verification_dir="$(mktemp -d)"
+          trap 'rm -rf "$verification_dir"' EXIT
+          fail() {
+            echo "::error title=Verify production deployment::$1"
+            exit 1
+          }
+          require_status() {
+            test "$1" = "$2" || fail "$3 returned HTTP $1. Expected HTTP $2."
+          }
+          require_header() {
+            if ! tr -d '\r' < "$1" | grep -Eiq "$2"; then
+              echo "Response headers of $3:"
+              tr -d '\r' < "$1"
+              fail "$3 has no response header that matches '$2'."
+            fi
+          }
+          curl --fail --silent --show-error --retry 5 --retry-all-errors https://openbot.run/ >/dev/null
+          curl --fail --silent --show-error --retry 5 --retry-all-errors https://openbot.run/guides >/dev/null
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --dump-header "$verification_dir/app.headers" 'https://openbot.run/app?from=deploy' >/dev/null
+          require_header "$verification_dir/app.headers" '^cache-control:.*no-store' https://openbot.run/app
+          require_header "$verification_dir/app.headers" '^x-frame-options:.*DENY' https://openbot.run/app
+          join_status="$(curl --silent --show-error --retry 5 --retry-all-errors \
+            --max-redirs 0 --dump-header "$verification_dir/join.headers" \
+            --output "$verification_dir/join.html" --write-out '%{http_code}' \
+            https://openbot.run/join)"
+          require_status "$join_status" 200 https://openbot.run/join
+          require_header "$verification_dir/join.headers" '^cache-control:.*no-store' https://openbot.run/join
+          require_header "$verification_dir/join.headers" '^referrer-policy:.*no-referrer' https://openbot.run/join
+          association_url=https://openbot.run/.well-known/apple-app-site-association
+          association_status="$(curl --silent --show-error --retry 5 --retry-all-errors \
+            --max-redirs 0 --dump-header "$verification_dir/association.headers" \
+            --output "$verification_dir/association.json" --write-out '%{http_code}' \
+            "$association_url")"
+          require_status "$association_status" 200 "$association_url"
+          require_header "$verification_dir/association.headers" '^content-type: application/json' "$association_url"
+          if ! jq -e '.applinks.details == [{"appID":"ZTRDTUL87R.app.openbot.desktop","paths":["/join"]},{"appID":"ZTRDTUL87R.run.openbot.mobile","paths":["/join","/agents/*"]},{"appID":"8A47NKRZSJ.run.openbot.mobile","paths":["/join","/agents/*"]}]' \
+            "$verification_dir/association.json" >/dev/null; then
+            echo "Response headers of $association_url:"
+            tr -d '\r' < "$verification_dir/association.headers"
+            echo "Response body of $association_url (first 4000 bytes):"
+            head -c 4000 "$verification_dir/association.json"
+            echo
+            fail "$association_url does not have the expected applinks.details."
+          fi
+          curl --fail --silent --show-error --retry 5 --retry-all-errors https://api.openbot.run/health/live >/dev/null
+          curl --fail --silent --show-error --retry 5 --retry-all-errors https://api.openbot.run/health/ready >/dev/null
+          site_url=https://deployment-smoke-check.openbot.site/
+          site_status="$(curl --silent --show-error --retry 5 --retry-all-errors \
+            --max-redirs 0 --dump-header "$verification_dir/site-router.headers" \
+            --output "$verification_dir/site-router.txt" --write-out '%{http_code}' \
+            "$site_url")"
+          case "$SITE_HOSTING_EXPECTED_ENABLED" in
+            true) require_status "$site_status" 404 "$site_url" ;;
+            false) require_status "$site_status" 503 "$site_url" ;;
+            *) fail "SITE_HOSTING_EXPECTED_ENABLED must be true or false." ;;
+          esac
+          require_header "$verification_dir/site-router.headers" '^cache-control:.*no-store' "$site_url"
+          require_header "$verification_dir/site-router.headers" '^x-content-type-options:.*nosniff' "$site_url"
+          require_header "$verification_dir/site-router.headers" '^x-robots-tag:.*noindex' "$site_url"

@@ -1,0 +1,78 @@
+import type { PartialTranslation } from "../../../message";
+import type { messages as source } from "../../en/error/skill";
+
+export const messages = {
+  "error.skill.symlinks": "В пакетах навыков не может быть символических ссылок.",
+  "error.skill.expandedTooLarge": "Распакованный навык должен занимать меньше 10 МБ.",
+  "error.skill.irregularEntry": "В пакетах навыков могут быть только обычные файлы и папки.",
+  "error.skill.packageTooLarge": "Пакет навыка должен занимать меньше 10 МБ.",
+  "error.skill.missingSkillFile": "В корне пакета навыка должен быть файл SKILL.md.",
+  "error.skill.frontmatterMissing": "SKILL.md должен начинаться с YAML-заголовка.",
+  "error.skill.metadataInvalid": "Метаданные SKILL.md недопустимы.",
+  "error.skill.nameAndDescriptionRequired": "В SKILL.md нужны допустимые имя и описание.",
+  "error.skill.zipInvalid": "Выбранный ZIP недопустим.",
+  "error.skill.fileCountInvalid": "Число файлов в пакете навыка недопустимо.",
+  "error.skill.slugInvalid": "Из имени навыка нельзя получить допустимый slug.",
+  "error.skill.tooManyFiles": "Навык может содержать не больше {limit} файлов.",
+  "error.skill.unsafeFile": "В пакете навыка есть небезопасный файл: {name}",
+  "error.skill.markdownTooLarge": "Размер SKILL.md превышает 256 КБ.",
+  "error.skill.markdownUnreadable": "Файл SKILL.md прочитать не удалось.",
+  "error.skill.frontmatterInvalid": "Заголовок SKILL.md не является допустимым YAML.",
+  "error.skill.descriptionLength": "Описание в SKILL.md должно быть длиной от 1 до {limit} символов.",
+  "error.skill.nameMismatch": 'В SKILL.md нужна строка "name: {slug}", такая же, как имя его папки.',
+  "error.skill.draftExpired": "Срок выбранного пакета навыка истёк. Выберите его снова.",
+  "error.skill.localHasNoVersion": "Опубликованной версии у локального навыка нет.",
+  "error.skill.publishLocalFirst": "Прежде чем публиковать этого агента, опубликуйте локальные навыки отдельно.",
+  "error.skill.bundleMismatch": "Скачанный навык не совпал с подписанной записью каталога.",
+  "error.skill.metadataMismatch": "Метаданные скачанного навыка не совпадают с каталогом.",
+  "error.skill.folderTaken": "Это имя папки уже занято другим установленным навыком.",
+  "error.skill.replaceModified": "В этом навыке есть локальные изменения. Чтобы продолжить, подтвердите замену.",
+  "error.skill.removeModified": "В этом навыке есть локальные изменения. Подтвердите удаление, чтобы удалить их.",
+  "error.skill.notFound": "Такого навыка нет.",
+  "error.skill.disableModified":
+    "В этом навыке есть локальные изменения. Прежде чем отключать его, сохраните или согласуйте обе копии у провайдеров.",
+  "error.skill.disableNeedsRepair": "Прежде чем отключить этот навык, его нужно восстановить.",
+  "error.skill.enableNeedsRepair": "Прежде чем включить этот навык, его нужно восстановить.",
+  "error.skill.providerFolderOccupied":
+    "Папка провайдера для этого навыка занята. Прежде чем включать навык, переместите или согласуйте её файлы.",
+  "error.skill.chooseLocalAgent": "Сперва выберите локального агента.",
+  "error.skill.localLibraryUnavailable": "Локальная библиотека навыков недоступна.",
+  "error.skill.lockInvalid": "Запись об установленном навыке недопустима. Она оставлена без изменений.",
+  "error.skill.installPathSymlink": "В путях установки навыков не может быть символических ссылок.",
+  "error.skill.duplicateSlug": 'Два навыка называются "{slug}". Переименуйте один из них, прежде чем публиковать.',
+  "error.skill.publishNeedsRepair": "У {name} есть локальные изменения, или его нужно восстановить перед публикацией.",
+  "error.skill.publishUntracked":
+    "{name} установлен до появления учёта точных версий. Обновите или восстановите его перед публикацией.",
+  "error.skill.tooManySkills": "У агента может быть не больше {limit} навыков.",
+  "error.skill.ownSkillExists":
+    "У этого агента уже есть собственный навык с именем {slug}. Попросите агента переименовать или удалить этот навык, а затем снова добавьте этот навык.",
+  "error.skill.managedSlug": "OpenBot даёт каждому агенту свой навык {slug}. Дайте этому навыку другое имя.",
+  "error.skill.templateMarkdownTooLarge": "{name}: SKILL.md больше 64 КБ. Сократите его перед публикацией.",
+  "error.skill.localNoRevisions": "Опубликованных ревизий у локального навыка нет.",
+  "error.skill.localNotFound": "Этого локального навыка нет. Проверьте его ID в списке локальных навыков.",
+  "error.skill.localRevisionNotFound": "У этого локального навыка нет ревизии {revision}. Последняя ревизия: {latest}.",
+  "error.skill.localRevisionAhead":
+    "Ревизии {revision} у этого навыка ещё нет. Последняя ревизия: {latest}. Укажите expectedRevision {latest}.",
+  "error.skill.localRevisionChanged":
+    "Этот навык изменился после ревизии {revision}. Последняя ревизия: {latest}. Прочитайте её, прежде чем изменять навык.",
+  "error.skill.localNameTaken": "Локальный навык с таким именем уже есть. Измените его вместо этого.",
+  "error.skill.localNameClash":
+    "Это имя и локальный навык «{name}» оба дают «{slug}». Чтобы изменить этот навык, отредактируйте его. Чтобы добавить новый навык, измените латинские буквы или цифры в этом имени.",
+  "error.skill.localKeepName": "При изменении навыка не меняйте его имя.",
+  "error.skill.localRelativeFolder":
+    "Укажите относительный путь к папке навыка внутри текущего рабочего пространства агента.",
+  "error.skill.localSourceOutside": "Источник навыка должен лежать внутри рабочего пространства агента.",
+  "error.skill.localSourceNotFolder": "Источником навыка должна быть папка.",
+  "error.skill.localMissingSkillFile": "В корне папки навыка нужен файл SKILL.md.",
+  "error.skill.pathSymlink": "В путях навыков не может быть символических ссылок.",
+  "error.skill.folderNotRead": "{provider} не читает папку {folder}. Скопируйте её в {target}.",
+  "error.skill.githubLinkInvalid": "Вставьте ссылку на репозиторий или папку GitHub.",
+  "error.skill.githubNotFound": "OpenBot не может открыть {repository}. Репозиторий закрыт или не существует.",
+  "error.skill.githubNoSkills": "В {folder} нет SKILL.md.",
+  "error.skill.githubUnavailable": "OpenBot сейчас не может прочитать GitHub. Повторите попытку позже.",
+  "error.skill.githubRateLimited":
+    "GitHub ограничивает, как часто OpenBot может читать его без аккаунта. Повторите попытку через час.",
+  "error.skill.githubTooLarge": "OpenBot не может прочитать все файлы {repository}. Репозиторий слишком большой.",
+  "error.skill.githubHostTooOld": "Обновите этот сервер, чтобы добавлять навыки из GitHub.",
+  "error.skill.publishGithub": "{name} взят из GitHub. Публиковать можно только навыки, которые вы создали.",
+} as const satisfies PartialTranslation<typeof source>;
